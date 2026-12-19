@@ -1,76 +1,87 @@
 <!doctype html>
-<html lang="ar">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Player POV Football — Browser Prototype</title>
+<title>Player POV 3D - Prototype</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,sans-serif;touch-action:none}
-canvas{display:block;width:100vw;height:100vh}
-#tag{position:fixed;top:12px;left:12px;color:#fff;background:#101820bb;padding:9px 12px;border-radius:10px;font-size:13px}
-#help{position:fixed;top:12px;right:12px;color:#fff;background:#101820bb;padding:9px 12px;border-radius:10px;font-size:12px;direction:rtl}
-.controls{position:fixed;bottom:18px;left:18px;display:grid;grid-template-columns:58px 58px 58px;grid-template-rows:54px 54px;gap:6px}
-button{border:1px solid #ffffff88;background:#ffffffd9;color:#14202a;border-radius:13px;font-size:23px;font-weight:bold;touch-action:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17232b;font-family:Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}
+#hud{position:fixed;top:12px;left:12px;right:12px;color:#fff;background:#10212dcc;border-radius:12px;padding:10px 12px;font-size:14px;text-align:center;z-index:2}
+#pad{position:fixed;left:18px;bottom:24px;display:grid;grid-template-columns:58px 58px 58px;grid-template-rows:58px 58px;gap:7px;z-index:3;direction:ltr}
+button{border:0;border-radius:14px;background:#f0f4e9;color:#17232b;font-weight:bold;font-size:24px;box-shadow:0 3px 0 #aeb9ad;touch-action:none}
 #up{grid-column:2}#left{grid-column:1;grid-row:2}#down{grid-column:2;grid-row:2}#right{grid-column:3;grid-row:2}
-#shoot{position:fixed;right:20px;bottom:35px;width:100px;height:68px;font-size:16px;background:#f4b942}
+#shoot{position:fixed;right:22px;bottom:34px;width:112px;height:70px;border-radius:18px;background:#f6b83f;font-size:19px;z-index:3}
+#hint{position:fixed;bottom:8px;left:0;right:0;text-align:center;color:#fff9;font-size:11px;z-index:2;pointer-events:none}
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
-<div id="tag">PLAYER POV · Browser Test</div>
-<div id="help">حرّك اللاعب واقترب من الكرة ثم اضغط تسديد</div>
-<div class="controls">
+<div id="game"></div>
+<div id="hud">PLAYER POV 3D · تحرّك واقترب من الكرة ثم اضغط تسديد</div>
+<div id="pad">
 <button id="up">▲</button><button id="left">◀</button><button id="down">▼</button><button id="right">▶</button>
 </div>
 <button id="shoot">SHOOT</button>
-<script>
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-let W=0,H=0,px=0,pz=0, bx=0,bz=-3, bvx=0,bvz=0, keys={};
-function resize(){W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);W=innerWidth;H=innerHeight}
-addEventListener('resize',resize);resize();
-function bind(id,key){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[key]=false))}
-bind('up','up');bind('down','down');bind('left','left');bind('right','right');
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
-document.getElementById('shoot').addEventListener('pointerdown',e=>{e.preventDefault();let dx=bx-px,dz=bz-pz,d=Math.hypot(dx,dz);if(d<2.8){let l=Math.hypot(px,pz)||1;bvx=-px/l*0.22; bvz=-0.65; if(Math.abs(dz)>Math.abs(dx)){bvx=0;bvz=dz<0?-0.8:0.8}}});
-function project(x,z,y=0){let scale=H/(z+18)*0.85;return [W/2+x*scale,H*0.53+(z-pz)*scale*0.82-y*scale]}
-function poly(points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill()}
-function line(a,b,color,width=2){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}
-function draw(){
-ctx.clearRect(0,0,W,H);
-let sky=ctx.createLinearGradient(0,0,0,H*.55);sky.addColorStop(0,'#8db8d2');sky.addColorStop(1,'#d7e1df');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H*.58);
-ctx.fillStyle='#182533';ctx.fillRect(0,H*.20,W,H*.17);
-for(let i=0;i<24;i++){ctx.fillStyle=i%2?'#263c50':'#304b60';ctx.fillRect(i*W/24,H*.23, W/26,H*.12)}
-// pitch trapezoid
-poly([[W*.31,H*.37],[W*.69,H*.37],[W*.99,H],[W*.01,H]],'#17602d');
-for(let i=0;i<9;i++){let y=H*(.39+i*.075);ctx.fillStyle=i%2?'#1b6b34':'#15592b';ctx.fillRect(0,y,W,H*.075)}
-// field markings in perspective
-line([ [W*.5,H*.38],[W*.5,H] ],'#e7f0df',2);
-line([[W*.31,H*.37],[W*.69,H*.37]],'#e7f0df',2);
-line([[W*.01,H],[W*.99,H]],'#e7f0df',2);
-ctx.strokeStyle='#e7f0df';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(W*.5,H*.67,W*.13,H*.08,0,0,Math.PI*2);ctx.stroke();
-// goal far end
-ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.strokeRect(W*.425,H*.31,W*.15,H*.075);
-function fieldPos(x,z,y=0){let depth=Math.max(0.25,1+(z+10)*.035);return [W/2+x*W*.012*depth,H*.58+(z+10)*H*.014-y*H*.014]}
-let bp=fieldPos(bx,bz,.35), pp=fieldPos(px,pz,1.0);
-ctx.fillStyle='#080d10';ctx.beginPath();ctx.ellipse(bp[0],bp[1]+8,12,5,0,0,Math.PI*2);ctx.fill();
-ctx.fillStyle='#f3f0e8';ctx.beginPath();ctx.arc(bp[0],bp[1],10,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#222';ctx.lineWidth=2;ctx.stroke();
-ctx.fillStyle='#111';ctx.beginPath();ctx.arc(bp[0],bp[1],4,0,Math.PI*2);ctx.fill();
-// player
-ctx.fillStyle='#080d10';ctx.beginPath();ctx.ellipse(pp[0],pp[1]+22,19,7,0,0,Math.PI*2);ctx.fill();
-ctx.fillStyle='#d52e25';ctx.fillRect(pp[0]-13,pp[1]-3,26,29);
-ctx.fillStyle='#f0c49b';ctx.beginPath();ctx.arc(pp[0],pp[1]-12,11,0,Math.PI*2);ctx.fill();
-ctx.fillStyle='#18202a';ctx.fillRect(pp[0]-12,pp[1]+25,9,17);ctx.fillRect(pp[0]+3,pp[1]+25,9,17);
-ctx.fillStyle='#fff';ctx.font='bold 14px Arial';ctx.textAlign='center';ctx.fillText('PLAYER',pp[0],pp[1]+60);
-ctx.fillStyle='#fff';ctx.font='14px Arial';ctx.textAlign='left';ctx.fillText('Move: arrows / WASD   •   Shoot: button',15,H-15);
+<div id="hint">نسخة تجريبية ثلاثية الأبعاد — الكاميرا تتبع اللاعب من الخلف</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const host=document.getElementById('game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x91c4d7); scene.fog=new THREE.Fog(0x91c4d7,65,145);
+const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,220);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f4ff,0x35533c,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.1); sun.position.set(-22,38,15); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
+const mat=(c,r=0.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const grass=mat(0x176b35), stripe=mat(0x1b743b), white=mat(0xf4f5e8), dark=mat(0x243b4d), seat=mat(0x35536b), skin=mat(0xe7b58f), shirt=mat(0xe52b2b), shorts=mat(0x17283a), ballmat=mat(0xffffff,.55);
+function box(w,h,d,m,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+box(70,.3,110,grass,0,-.25,0);
+for(let i=0;i<10;i++) box(70,.012,11,stripe,0,-.08,-49+i*11);
+function line(x1,z1,x2,z2){let g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1,.02,z1),new THREE.Vector3(x2,.02,z2)]);scene.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:0xffffff})));}
+line(-33,-49,33,-49);line(-33,49,33,49);line(-33,-49,-33,49);line(33,-49,33,49);line(-33,0,33,0);
+const circle=new THREE.Mesh(new THREE.RingGeometry(9.85,10,.80),white);circle.rotation.x=-Math.PI/2;circle.position.y=.03;scene.add(circle);
+function goal(z){let y=3.2;box(.22,6.4,.22,white, -7,y/2,z);box(.22,6.4,.22,white,7,y/2,z);box(14.2,.22,.22,white,0,6.4,z);for(let i=0;i<=14;i++)line; // net suggested by rear frame
+box(14,.12,3,mat(0xd9e6e8),0,.1,z+(z<0?-1.5:1.5)).material.transparent=true;
 }
-let last=0;
-function loop(t){let dt=Math.min((t-last)/16.67||1,2);last=t;
-let dx=(keys.right||keys.d?1:0)-(keys.left||keys.a?1:0),dz=(keys.down||keys.s?1:0)-(keys.up||keys.w?1:0);
-let l=Math.hypot(dx,dz)||1;px+=dx/l*.12*dt;pz+=dz/l*.12*dt;
-px=Math.max(-12,Math.min(12,px));pz=Math.max(-14,Math.min(18,pz));
-bx+=bvx*dt;bz+=bvz*dt;bvx*=Math.pow(.97,dt);bvz*=Math.pow(.97,dt);
-if(Math.abs(bx)>16)bvx*=-.6;if(Math.abs(bz)>24)bvz*=-.6;
-draw();requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
+goal(-50);goal(50);
+for(let side of [-1,1]){
+ box(76,1.2,8,dark,0,1.2,side*61);
+ for(let row=0;row<7;row++){
+  box(76,.55,7,seat,0,2+row*.62,side*(55+row*7));
+  for(let x=-35;x<=35;x+=3.2) box(.7,.45,.65,mat((x+row)%2?0x4c7891:0x6c8491),x,2.35+row*.62,side*(55+row*7));
+ }
+ box(78,.35,8,dark,0,7.1,side*82);
+}
+const player=new THREE.Group();scene.add(player);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,4,8),shirt);body.position.y=1.55;body.castShadow=true;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),skin);head.position.y=2.45;player.add(head);
+const legGeo=new THREE.CapsuleGeometry(.17,.72,3,8);
+for(let x of [-.23,.23]){let l=new THREE.Mesh(legGeo,shorts);l.position.set(x,.55,0);player.add(l);}
+player.position.set(0,0,25);
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),ballmat);ball.position.set(.5,.36,21.5);ball.castShadow=true;scene.add(ball);
+const seam=new THREE.Mesh(new THREE.TorusGeometry(.23,.012,6,24),dark);seam.position.copy(ball.position);scene.add(seam);
+let keys={up:false,down:false,left:false,right:false},vel=new THREE.Vector3(),ballVel=new THREE.Vector3(),attached=false,lastKick=0;
+function bind(id,k){let b=document.getElementById(id);const on=e=>{e.preventDefault();keys[k]=true};const off=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,off));}
+bind('up','up');bind('down','down');bind('left','left');bind('right','right');
+addEventListener('keydown',e=>{let k={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'}[e.key];if(k)keys[k]=true;if(e.code==='Space')kick()});
+addEventListener('keyup',e=>{let k={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'}[e.key];if(k)keys[k]=false});
+function kick(){let delta=ball.position.clone().sub(player.position);if(delta.length()<3.0){attached=false;ballVel.set(0,1.9,-17);}}
+document.getElementById('shoot').addEventListener('pointerdown',e=>{e.preventDefault();kick()});
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.035);
+let f=(keys.up?1:0)-(keys.down?1:0),s=(keys.right?1:0)-(keys.left?1:0);
+let move=new THREE.Vector3(s,0,-f);if(move.lengthSq()>0)move.normalize();
+if(move.lengthSq()>0){let target=Math.atan2(move.x,-move.z);player.rotation.y=THREE.MathUtils.lerp(player.rotation.y,target,Math.min(1,dt*9));}
+vel.lerp(move.multiplyScalar(7.2),Math.min(1,dt*7));player.position.addScaledVector(vel,dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-31,31);player.position.z=THREE.MathUtils.clamp(player.position.z,-46,46);
+let front=new THREE.Vector3(Math.sin(player.rotation.y),0,-Math.cos(player.rotation.y));
+let desired=player.position.clone().add(front.clone().multiplyScalar(1.25));desired.y=.36;
+if(ball.position.distanceTo(player.position)<1.65 && ball.position.distanceTo(player.position)>.05 && ballVel.length()<1.5)attached=true;
+if(attached){ball.position.lerp(desired,Math.min(1,dt*12));ballVel.set(0,0,0);}
+else{ball.position.addScaledVector(ballVel,dt);ballVel.y-=9.8*dt;if(ball.position.y<.35){ball.position.y=.35;if(ballVel.y<0)ballVel.y*=-.35;ballVel.x*=.985;ballVel.z*=.985;}if(ball.position.z<-53||ball.position.z>53||Math.abs(ball.position.x)>36){ball.position.x=THREE.MathUtils.clamp(ball.position.x,-34,34);ball.position.z=THREE.MathUtils.clamp(ball.position.z,-51,51);ballVel.multiplyScalar(-.35);}if(ballVel.length()<.22 && ball.position.distanceTo(player.position)<2.2)attached=true;}
+seam.position.copy(ball.position);seam.rotation.set(.5,clock.elapsedTime*2,.3);
+let camOffset=new THREE.Vector3(0,5.1,9.4).applyAxisAngle(new THREE.Vector3(0,1,0),player.rotation.y);
+let camTarget=player.position.clone().add(camOffset);camera.position.lerp(camTarget,Math.min(1,dt*4.5));let look=player.position.clone().add(front.clone().multiplyScalar(9));look.y=2.5;camera.lookAt(look);
+renderer.render(scene,camera);}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script>
 </body></html>
